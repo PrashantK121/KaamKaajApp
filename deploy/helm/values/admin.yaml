@@ -1,0 +1,11 @@
+containerPort: 8080
+replicaCount: 1
+probes:
+  liveness: /
+  readiness: /
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 128Mi }
+ingress:
+  enabled: true
+  path: /

@@ -1,0 +1,57 @@
+name: terraform-deploy
+description: >
+  Assemble a deploy workspace from the three lanes and run terraform apply on infra/stack.
+  infra/ comes from the infra lane, deploy/ (Helm chart) from the app lane (the current checkout),
+  and config/ from the config branch. The image tag is NOT an input: Terraform reads it from SSM.
+
+inputs:
+  env:
+    description: dev | staging | prod
+    required: true
+  infra-ref:
+    description: Branch holding the deployed Terraform (infra for dev/staging, main for prod)
+    required: true
+  config-ref:
+    description: Branch holding runtime config
+    default: config
+  targets:
+    description: Optional space-separated -target addresses (e.g. for config-only deploys)
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout infra lane
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.infra-ref }}
+        path: _lanes/infra
+        sparse-checkout: infra
+
+    - name: Checkout config lane
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.config-ref }}
+        path: _lanes/config
+        sparse-checkout: config
+
+    - name: Use infra/ from the infra lane
+      shell: bash
+      run: rm -rf infra && cp -r _lanes/infra/infra ./infra
+
+    - uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: "~1.9"
+        terraform_wrapper: false
+
+    - name: Terraform apply
+      shell: bash
+      working-directory: infra/stack
+      run: |
+        terraform init -input=false -backend-config=../envs/${{ inputs.env }}/backend.hcl
+        TARGETS=""
+        for t in ${{ inputs.targets }}; do TARGETS="$TARGETS -target=$t"; done
+        terraform apply -input=false -auto-approve \
+          -var-file=../envs/${{ inputs.env }}/env.tfvars \
+          -var config_dir=$GITHUB_WORKSPACE/_lanes/config/config \
+          $TARGETS

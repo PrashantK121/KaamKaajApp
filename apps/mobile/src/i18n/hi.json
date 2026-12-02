@@ -1,0 +1,42 @@
+{
+  "role": {
+    "question": "Aap kya karna chahte hain?",
+    "consumer": "Mujhe kaam karwana hai",
+    "provider": "Main kaam deta hoon"
+  },
+  "auth": {
+    "title": "Login",
+    "whatsappLogin": "WhatsApp se login karein",
+    "waiting": "WhatsApp mein message bhejiye, hum intezaar kar rahe hain…"
+  },
+  "search": {
+    "placeholder": "Kya kaam chahiye? (jaise: plumber)",
+    "results": "Aapke paas",
+    "availableNow": "Abhi available",
+    "notRecentlyActive": "Haal mein active nahi"
+  },
+  "provider": {
+    "call": "Call karein",
+    "whatsapp": "WhatsApp karein",
+    "dashboard": "Mera profile",
+    "availableToggle": "Main abhi available hoon",
+    "businessHours": "Kaam ka samay",
+    "rateCard": "Rate"
+  },
+  "voice": {
+    "assistantTitle": "Bol kar poochiye",
+    "tapToSpeak": "Bolne ke liye dabaiye",
+    "listening": "Sun raha hoon…"
+  },
+  "onboarding": {
+    "title": "Registration",
+    "start": "Shuru karein",
+    "confirmYes": "Haan, sahi hai",
+    "confirmNo": "Nahi, dobara",
+    "manual": "Likh kar bharein"
+  },
+  "subscription": {
+    "title": "Plan",
+    "trial": "Pehle 3 mahine bilkul free"
+  }
+}

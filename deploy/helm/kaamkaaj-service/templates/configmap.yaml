@@ -1,0 +1,10 @@
+{{- if .Values.config.content }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "svc.name" . }}-config
+  labels: {{- include "svc.labels" . | nindent 4 }}
+data:
+  {{ .Values.config.fileName }}: |
+{{ .Values.config.content | indent 4 }}
+{{- end }}

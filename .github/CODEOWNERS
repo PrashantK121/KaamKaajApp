@@ -1,0 +1,5 @@
+# TODO: replace placeholders with real GitHub users/teams
+*                     @OWNER
+/infra/               @OWNER
+/config/prod/         @OWNER
+/.github/             @OWNER

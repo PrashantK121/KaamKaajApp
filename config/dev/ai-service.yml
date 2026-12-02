@@ -1,0 +1,15 @@
+# ai-service runtime config for dev — mounted at /etc/kaamkaaj/config.yml.
+env: dev
+core_api_base_url: http://core-api.kaamkaaj.svc.cluster.local:8080
+bedrock:
+  region: ap-south-1
+  model_id: claude-sonnet-5-5   # TODO: exact Bedrock model / inference-profile id
+  max_tokens: 512
+  temperature: 0.2
+speech:
+  transcribe_languages: [hi-IN, en-IN]
+  polly_voice_id: Kajal
+  polly_engine: neural
+  media_bucket: kaamkaaj-dev-media
+onboarding:
+  max_attempts_per_question: 3

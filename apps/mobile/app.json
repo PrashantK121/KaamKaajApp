@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "KaamKaaj",
+    "slug": "kaamkaaj",
+    "scheme": "kaamkaaj",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "in.kaamkaaj.app",
+      "permissions": ["RECORD_AUDIO", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "CAMERA"]
+    },
+    "ios": {
+      "bundleIdentifier": "in.kaamkaaj.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Voice se registration aur search ke liye",
+        "NSLocationWhenInUseUsageDescription": "Aapke paas ke kaam karne wale dikhane ke liye",
+        "NSCameraUsageDescription": "Profile photo ke liye"
+      }
+    },
+    "plugins": ["expo-localization", "expo-secure-store", "expo-audio", "expo-location"],
+    "extra": {
+      "apiBaseUrl": "http://10.0.2.2:8080",
+      "aiBaseUrl": "http://10.0.2.2:8000"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "role": {
+    "question": "What would you like to do?",
+    "consumer": "I need a service",
+    "provider": "I provide services"
+  },
+  "auth": {
+    "title": "Login",
+    "whatsappLogin": "Login with WhatsApp",
+    "waiting": "Send the message on WhatsApp, we are waiting…"
+  },
+  "search": {
+    "placeholder": "What do you need? (e.g. plumber)",
+    "results": "Near you",
+    "availableNow": "Available now",
+    "notRecentlyActive": "Not recently active"
+  },
+  "provider": {
+    "call": "Call",
+    "whatsapp": "WhatsApp",
+    "dashboard": "My profile",
+    "availableToggle": "I am available now",
+    "businessHours": "Business hours",
+    "rateCard": "Rates"
+  },
+  "voice": {
+    "assistantTitle": "Ask by voice",
+    "tapToSpeak": "Tap to speak",
+    "listening": "Listening…"
+  },
+  "onboarding": {
+    "title": "Registration",
+    "start": "Start",
+    "confirmYes": "Yes, correct",
+    "confirmNo": "No, again",
+    "manual": "Fill manually"
+  },
+  "subscription": {
+    "title": "Plan",
+    "trial": "First 3 months completely free"
+  }
+}

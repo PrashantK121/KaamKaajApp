@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "svc.name" . }}
+  labels: {{- include "svc.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "svc.name" . }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: {{- include "svc.labels" . | nindent 8 }}
+      annotations:
+        # Config change => new hash => rolling restart with the SAME image (no rebuild).
+        checksum/config: {{ .Values.config.content | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "svc.name" . }}
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.containerPort }}
+          {{- with .Values.env }}
+          env:
+            {{- range $k, $v := . }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          {{- end }}
+          {{- if .Values.externalSecret.enabled }}
+          envFrom:
+            - secretRef:
+                name: {{ include "svc.name" . }}-secrets
+          {{- end }}
+          {{- if .Values.config.content }}
+          volumeMounts:
+            - name: config
+              mountPath: {{ .Values.config.mountPath }}
+              readOnly: true
+          {{- end }}
+          readinessProbe:
+            httpGet: { path: {{ .Values.probes.readiness }}, port: {{ .Values.containerPort }} }
+            initialDelaySeconds: 10
+          livenessProbe:
+            httpGet: { path: {{ .Values.probes.liveness }}, port: {{ .Values.containerPort }} }
+            initialDelaySeconds: 30
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+      {{- if .Values.config.content }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "svc.name" . }}-config
+      {{- end }}

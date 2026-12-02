@@ -1,0 +1,52 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Java / Maven
+target/
+*.class
+hs_err_pid*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+dist/
+build/
+*.log
+.expo/
+web-build/
+.npm/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+# env.tfvars hold non-secret settings and ARE committed; never commit secret var files
+*.auto.tfvars
+secret*.tfvars
+crash.log
+.terraform.lock.hcl.bak
+
+# Claude Code (local only)
+.claude/settings.local.json

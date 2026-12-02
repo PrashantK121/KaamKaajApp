@@ -1,0 +1,56 @@
+# Config lane: apply ConfigMaps only. There is deliberately NO build step in this workflow.
+# The running image tag is read from SSM by Terraform; a changed config checksum rolls the pods.
+name: config deploy
+
+on:
+  pull_request:
+    branches: [config]
+    paths: ["config/**"]
+  push:
+    branches: [config]
+    paths: ["config/**"]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: YAML lint
+        run: pip install yamllint && yamllint -d "{extends: relaxed, rules: {line-length: {max: 160}}}" config/
+      - name: Guard - no secrets in config
+        run: |
+          if grep -RniE '(password|secret|token|api[_-]?key)\s*:\s*[^ #]' config/; then
+            echo "::error::Secrets must live in AWS Secrets Manager, not in config/"; exit 1
+          fi
+
+  apply:
+    if: github.event_name == 'push'
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 1 # dev -> staging -> prod, in order
+      matrix:
+        include:
+          - { env: dev, app_ref: develop, infra_ref: infra }
+          - { env: staging, app_ref: develop, infra_ref: infra }
+          - { env: prod, app_ref: main, infra_ref: main }
+    environment: ${{ matrix.env }} # prod requires reviewer approval (GitHub Environment rule)
+    steps:
+      - name: Checkout deployed app lane (Helm chart)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.app_ref }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - uses: ./.github/actions/terraform-deploy
+        with:
+          env: ${{ matrix.env }}
+          infra-ref: ${{ matrix.infra_ref }}
+          config-ref: ${{ github.sha }}
+          targets: module.core_api module.ai_service

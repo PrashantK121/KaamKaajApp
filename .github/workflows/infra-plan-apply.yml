@@ -1,0 +1,61 @@
+# Infra lane: fmt/validate/plan on PRs, apply on merge. infra -> dev (then staging), main -> prod.
+name: infra plan & apply
+
+on:
+  pull_request:
+    branches: [infra, main]
+    paths: ["infra/**"]
+  push:
+    branches: [infra, main]
+    paths: ["infra/**"]
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.9"
+      - run: terraform fmt -check -recursive infra
+      - working-directory: infra/stack
+        run: terraform init -backend=false && terraform validate
+
+  plan-apply:
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 1
+      matrix:
+        env: ${{ (github.base_ref || github.ref_name) == 'main' && fromJSON('["prod"]') || fromJSON('["dev","staging"]') }}
+    environment: ${{ matrix.env }}
+    defaults:
+      run:
+        working-directory: infra/stack
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout config lane
+        uses: actions/checkout@v4
+        with:
+          ref: config
+          path: _lanes/config
+          sparse-checkout: config
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.9"
+      - run: terraform init -input=false -backend-config=../envs/${{ matrix.env }}/backend.hcl
+      - run: >
+          terraform plan -input=false -out=tfplan
+          -var-file=../envs/${{ matrix.env }}/env.tfvars
+          -var config_dir=$GITHUB_WORKSPACE/_lanes/config/config
+      - if: github.event_name == 'push'
+        run: terraform apply -input=false tfplan

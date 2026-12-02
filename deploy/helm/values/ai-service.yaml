@@ -1,0 +1,14 @@
+containerPort: 8000
+config:
+  fileName: config.yml            # read via KAAMKAAJ_CONFIG_FILE
+externalSecret:
+  enabled: false
+probes:
+  liveness: /health
+  readiness: /health
+resources:
+  requests: { cpu: 250m, memory: 256Mi }
+  limits: { memory: 512Mi }
+ingress:
+  enabled: true
+  path: /ai

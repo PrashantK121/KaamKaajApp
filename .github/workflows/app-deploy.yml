@@ -1,0 +1,86 @@
+# App code lane: build images -> push to ECR -> record tag in SSM -> terraform apply.
+# develop -> dev, main -> prod (approval via GitHub Environment), manual dispatch for staging.
+name: app deploy
+
+on:
+  push:
+    branches: [develop, main]
+    paths: ["services/**", "apps/admin/**", "deploy/**"]
+  workflow_dispatch:
+    inputs:
+      env:
+        type: choice
+        options: [dev, staging, prod]
+        default: staging
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: app-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      env: ${{ steps.e.outputs.env }}
+      infra_ref: ${{ steps.e.outputs.infra_ref }}
+    steps:
+      - id: e
+        run: |
+          if [ -n "${{ inputs.env }}" ]; then ENV="${{ inputs.env }}";
+          elif [ "${{ github.ref_name }}" = "main" ]; then ENV=prod; else ENV=dev; fi
+          if [ "$ENV" = "prod" ]; then REF=main; else REF=infra; fi
+          echo "env=$ENV" >> "$GITHUB_OUTPUT"
+          echo "infra_ref=$REF" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: resolve
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { service: core-api, context: services/core-api }
+          - { service: ai-service, context: services/ai-service }
+          - { service: admin, context: apps/admin }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      - name: Build & push (skip if tag already exists — tags are immutable)
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/kaamkaaj/${{ matrix.service }}:${{ github.sha }}
+          if ! aws ecr describe-images --repository-name kaamkaaj/${{ matrix.service }} --image-ids imageTag=${{ github.sha }} >/dev/null 2>&1; then
+            docker buildx build --push -t "$IMAGE" ${{ matrix.context }}
+          fi
+      - name: Record image tag for Terraform
+        run: |
+          aws ssm put-parameter --overwrite --type String \
+            --name /kaamkaaj/${{ needs.resolve.outputs.env }}/${{ matrix.service }}/image_tag \
+            --value ${{ github.sha }}
+
+  deploy:
+    needs: [resolve, build]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.resolve.outputs.env }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: ./.github/actions/terraform-deploy
+        with:
+          env: ${{ needs.resolve.outputs.env }}
+          infra-ref: ${{ needs.resolve.outputs.infra_ref }}
+          targets: module.core_api module.ai_service module.admin

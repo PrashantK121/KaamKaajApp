@@ -1,0 +1,261 @@
+openapi: 3.1.0
+info:
+  title: KaamKaaj API
+  version: 0.1.0
+  description: |
+    Starter contract for core-api (`/v1/...`) and ai-service (`/ai/v1/...`).
+    Source of truth — update together with any endpoint change.
+servers:
+  - url: https://api.dev.kaamkaaj.example
+security:
+  - bearerAuth: []
+
+paths:
+  /v1/auth/whatsapp/challenge:
+    post:
+      tags: [auth]
+      summary: Start reverse-OTP login (returns wa.me link with code)
+      security: []
+      responses:
+        "201":
+          description: Challenge created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginChallenge" }
+  /v1/auth/whatsapp/challenge/{challengeId}:
+    get:
+      tags: [auth]
+      summary: Poll challenge status; returns tokens once verified
+      security: []
+      parameters:
+        - { name: challengeId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChallengeStatus" }
+  /v1/webhooks/whatsapp:
+    post:
+      tags: [webhooks]
+      summary: WhatsApp Cloud API webhook (signature-verified)
+      security: []
+      responses: { "200": { description: OK } }
+  /v1/webhooks/razorpay:
+    post:
+      tags: [webhooks]
+      summary: Razorpay subscription webhook (signature-verified)
+      security: []
+      responses: { "200": { description: OK } }
+
+  /v1/categories:
+    get:
+      tags: [catalog]
+      summary: List active categories
+      security: []
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Category" } }
+  /v1/category-requests:
+    post:
+      tags: [catalog]
+      summary: Provider requests a category that does not exist yet
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryRequestCreate" }
+      responses: { "202": { description: Queued for support } }
+
+  /v1/providers:
+    post:
+      tags: [provider]
+      summary: Create/submit provider profile (manual or from voice onboarding)
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProviderProfile" }
+      responses: { "201": { description: Created } }
+  /v1/providers/{providerId}:
+    get:
+      tags: [provider]
+      summary: Provider detail (public)
+      security: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderProfile" }
+  /v1/providers/me/availability:
+    put:
+      tags: [provider]
+      summary: Toggle "available now" (auto-expires per config)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { available: { type: boolean } }
+      responses: { "204": { description: Updated } }
+
+  /v1/search/providers:
+    get:
+      tags: [search]
+      summary: Geo + category + text search, ranked
+      security: []
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lng, in: query, required: true, schema: { type: number } }
+        - { name: categoryId, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: radiusKm, in: query, schema: { type: number } }
+        - { name: availableNow, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        "200":
+          description: Results
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ProviderSummary" } }
+
+  /v1/providers/{providerId}/contact-events:
+    post:
+      tags: [contact]
+      summary: Log that consumer tapped Call/WhatsApp (gates ratings)
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { channel: { type: string, enum: [CALL, WHATSAPP] } }
+      responses: { "201": { description: Logged } }
+  /v1/providers/{providerId}/ratings:
+    post:
+      tags: [rating]
+      summary: Rate a provider (requires prior contact event)
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RatingCreate" }
+      responses: { "201": { description: Created }, "403": { description: No prior contact } }
+
+  /v1/plans:
+    get:
+      tags: [subscription]
+      summary: List provider plans
+      security: []
+      responses: { "200": { description: Plans } }
+  /v1/subscriptions/me:
+    get:
+      tags: [subscription]
+      summary: Current provider subscription & entitlements
+      responses: { "200": { description: Subscription } }
+
+  /ai/v1/onboarding/sessions:
+    post:
+      tags: [voice]
+      summary: Start a voice onboarding session
+      responses: { "201": { description: Session + first question audio } }
+  /ai/v1/onboarding/sessions/{sessionId}/answer:
+    post:
+      tags: [voice]
+      summary: Submit an audio answer (multipart); returns confirmation/next question
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: Turn result } }
+  /ai/v1/assistant/query:
+    post:
+      tags: [voice]
+      summary: Consumer assistant turn (audio or text)
+      responses: { "200": { description: Assistant reply + grounded provider list } }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    LoginChallenge:
+      type: object
+      properties:
+        challengeId: { type: string }
+        code: { type: string, example: "4821" }
+        waLink: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
+    ChallengeStatus:
+      type: object
+      properties:
+        status: { type: string, enum: [PENDING, VERIFIED, EXPIRED] }
+        accessToken: { type: string }
+        refreshToken: { type: string }
+    Category:
+      type: object
+      properties:
+        id: { type: string }
+        nameEn: { type: string }
+        nameHi: { type: string }
+        iconKey: { type: string }
+    CategoryRequestCreate:
+      type: object
+      properties:
+        spokenText: { type: string }
+        language: { type: string }
+    ProviderProfile:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string }
+        categoryIds: { type: array, items: { type: string } }
+        locality: { type: string }
+        location: { type: object, properties: { lat: { type: number }, lng: { type: number } } }
+        serviceRadiusKm: { type: number }
+        businessHours:
+          type: array
+          items:
+            type: object
+            properties:
+              dayOfWeek: { type: integer, minimum: 1, maximum: 7 }
+              opensAt: { type: string, example: "09:00" }
+              closesAt: { type: string, example: "19:00" }
+        rateCard:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              amountInr: { type: number }
+              unit: { type: string, enum: [VISIT, HOUR, DAY, JOB] }
+        experienceYears: { type: integer }
+        verificationStatus: { type: string, enum: [PENDING, VERIFIED, REJECTED] }
+        availableNow: { type: boolean }
+        lastActiveAt: { type: string, format: date-time }
+        ratingAvg: { type: number }
+        ratingCount: { type: integer }
+    ProviderSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        categories: { type: array, items: { type: string } }
+        distanceKm: { type: number }
+        availableNow: { type: boolean }
+        recentlyActive: { type: boolean }
+        ratingAvg: { type: number }
+        ratingCount: { type: integer }
+        startingPriceInr: { type: number }
+        phone: { type: string }
+    RatingCreate:
+      type: object
+      required: [stars]
+      properties:
+        stars: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string }
+        tags: { type: array, items: { type: string } }

@@ -1,0 +1,45 @@
+# Local stack. Config is mounted from ./config/dev — edit + `docker compose restart <svc>`, no rebuild.
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: kaamkaaj
+      POSTGRES_USER: kaamkaaj
+      POSTGRES_PASSWORD: kaamkaaj
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kaamkaaj"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  core-api:
+    build: ./services/core-api
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/kaamkaaj
+      DB_USERNAME: kaamkaaj
+      DB_PASSWORD: kaamkaaj
+      REDIS_HOST: redis
+    volumes:
+      - ./config/dev/core-api.yml:/etc/kaamkaaj/application.yml:ro
+    ports: ["8080:8080"]
+
+  ai-service:
+    build: ./services/ai-service
+    depends_on: [core-api]
+    environment:
+      KK_CORE_API_BASE_URL: http://core-api:8080
+      # AWS creds for Bedrock/Transcribe/Polly: use your local profile, e.g. mount ~/.aws (read-only)
+    volumes:
+      - ./config/dev/ai-service.yml:/etc/kaamkaaj/config.yml:ro
+    ports: ["8000:8000"]
+
+volumes:
+  pgdata:

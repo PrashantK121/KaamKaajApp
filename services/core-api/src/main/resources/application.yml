@@ -1,0 +1,76 @@
+# Built-in DEFAULTS only (safe for local dev).
+# Environment values come from the mounted ConfigMap at /etc/kaamkaaj/application.yml
+# (source: config/<env>/core-api.yml on the `config` branch) — changing them needs a restart, not a rebuild.
+# Secrets come from env vars (K8s Secret via External Secrets). See docs/CONFIG_MANAGEMENT.md.
+
+spring:
+  application:
+    name: core-api
+  config:
+    import: optional:file:/etc/kaamkaaj/application.yml
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kaamkaaj}
+    username: ${DB_USERNAME:kaamkaaj}
+    password: ${DB_PASSWORD:kaamkaaj}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+kaamkaaj:
+  freshness:
+    inactive-badge-days: 15
+    hide-after-days: 30
+  availability:
+    auto-expire: END_OF_DAY
+    expire-hours: 8
+    zone: Asia/Kolkata
+  rating:
+    cooldown-days: 30
+  subscription:
+    trial-days: 90
+    grace-days: 7
+  search:
+    default-radius-km: 10
+    max-radius-km: 50
+    weights:
+      available-now: 0.30
+      rating: 0.30
+      distance: 0.25
+      recency: 0.10
+      plan-boost: 0.05
+  auth:
+    challenge-ttl-seconds: 300
+    template-otp-enabled: false
+    login-keyword: KAAMKAAJ LOGIN
+  integrations:
+    whatsapp:
+      business-number: ${WHATSAPP_BUSINESS_NUMBER:}
+      phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+      # access token + app secret: env WHATSAPP_ACCESS_TOKEN / WHATSAPP_APP_SECRET (secrets)
+    razorpay:
+      key-id: ${RAZORPAY_KEY_ID:}
+      # key secret + webhook secret: env RAZORPAY_KEY_SECRET / RAZORPAY_WEBHOOK_SECRET (secrets)

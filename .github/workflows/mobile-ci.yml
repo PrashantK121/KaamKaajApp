@@ -1,0 +1,23 @@
+name: mobile CI
+
+on:
+  pull_request:
+    paths: ["apps/mobile/**", ".github/workflows/mobile-ci.yml"]
+  push:
+    branches: [develop, main]
+    paths: ["apps/mobile/**"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run typecheck
+      # TODO: EAS build (expo-github-action) for internal Android builds on develop

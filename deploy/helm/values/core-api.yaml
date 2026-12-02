@@ -1,0 +1,11 @@
+containerPort: 8080
+config:
+  fileName: application.yml       # imported by spring.config.import
+externalSecret:
+  enabled: true
+probes:
+  liveness: /actuator/health/liveness
+  readiness: /actuator/health/readiness
+ingress:
+  enabled: true
+  path: /v1

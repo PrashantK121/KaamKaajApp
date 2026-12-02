@@ -1,0 +1,44 @@
+nameOverride: ""
+replicaCount: 2
+
+image:
+  repository: ""          # ECR repo URL (set by Terraform)
+  tag: ""                 # git SHA (set by Terraform from SSM; unchanged on config-only deploys)
+  pullPolicy: IfNotPresent
+
+containerPort: 8080
+
+# Runtime config file contents (from config/<env>/<service>.yml). Rendered into a ConfigMap and mounted.
+# Its sha256 is put on the pod template -> a change triggers a rolling restart, no rebuild.
+config:
+  content: ""
+  mountPath: /etc/kaamkaaj
+  fileName: application.yml
+
+# Secrets synced from AWS Secrets Manager by External Secrets Operator, exposed as env vars.
+externalSecret:
+  enabled: false
+  secretStoreRef: aws-secrets-manager
+  remoteKey: ""           # e.g. kaamkaaj/dev/core-api (JSON key/values)
+  refreshInterval: 1h
+
+env: {}
+
+serviceAccount:
+  create: true
+  roleArn: ""             # IRSA role (e.g. Bedrock/Polly/S3 access)
+
+probes:
+  liveness: /actuator/health/liveness
+  readiness: /actuator/health/readiness
+
+resources:
+  requests: { cpu: 250m, memory: 512Mi }
+  limits: { memory: 1Gi }
+
+ingress:
+  enabled: false
+  className: alb
+  host: ""
+  path: /
+  annotations: {}
