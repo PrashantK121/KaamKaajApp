@@ -24,4 +24,4 @@ main  ◄── PR ── develop ◄── feature/*      (app code: apps/, ser
 2. Keep a PR inside one lane. A feature needing a new config key: add the key **with a default** in code (feature branch), then set env-specific values in a separate `config/*` PR.
 3. `main` is periodically synced back into `develop`, `infra` and `config` after releases/hotfixes.
 4. Workflow triggers use both **branch** and **path** filters, so a config-only change can never trigger an image build.
-5. Commit style: Conventional Commits (`feat(core-api):`, `fix(mobile):`, `infra:`, `config(prod):`).
+5. Commit style: Conventional Commits (`feat(provider-service):`, `fix(mobile):`, `infra:`, `config(prod):`).

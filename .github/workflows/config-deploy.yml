@@ -20,10 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: YAML lint
-        run: pip install yamllint && yamllint -d "{extends: relaxed, rules: {line-length: {max: 160}}}" config/
+        run: |
+          pip install yamllint
+          yamllint -d "{extends: relaxed, rules: {line-length: {max: 160}}}" config/
       - name: Guard - no secrets in config
         run: |
-          if grep -RniE '(password|secret|token|api[_-]?key)\s*:\s*[^ #]' config/; then
+          # config/local holds LocalStack dummy creds only and is never deployed
+          if grep -RniE --exclude-dir=local '(password|secret|token|api[_-]?key)\s*:\s*[^ #]' config/; then
             echo "::error::Secrets must live in AWS Secrets Manager, not in config/"; exit 1
           fi
 
@@ -53,4 +56,4 @@ jobs:
           env: ${{ matrix.env }}
           infra-ref: ${{ matrix.infra_ref }}
           config-ref: ${{ github.sha }}
-          targets: module.core_api module.ai_service
+          targets: module.service

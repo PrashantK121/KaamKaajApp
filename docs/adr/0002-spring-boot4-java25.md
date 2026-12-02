@@ -1,4 +1,4 @@
-# ADR-0002: Spring Boot 4 on Java 25 for core-api
+# ADR-0002: Spring Boot 4 on Java 25 for the backend (service split: see ADR-0008)
 
 - **Status:** Accepted
 - **Date:** 2026-12-02

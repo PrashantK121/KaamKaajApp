@@ -8,7 +8,12 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "in.kaamkaaj.app",
-      "permissions": ["RECORD_AUDIO", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "CAMERA"]
+      "permissions": [
+        "RECORD_AUDIO",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA"
+      ]
     },
     "ios": {
       "bundleIdentifier": "in.kaamkaaj.app",
@@ -18,10 +23,14 @@
         "NSCameraUsageDescription": "Profile photo ke liye"
       }
     },
-    "plugins": ["expo-localization", "expo-secure-store", "expo-audio", "expo-location"],
+    "plugins": [
+      "expo-localization",
+      "expo-secure-store",
+      "expo-audio",
+      "expo-location"
+    ],
     "extra": {
-      "apiBaseUrl": "http://10.0.2.2:8080",
-      "aiBaseUrl": "http://10.0.2.2:8000"
+      "apiBaseUrl": "http://10.0.2.2:8080"
     }
   }
 }

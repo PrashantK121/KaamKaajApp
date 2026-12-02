@@ -6,15 +6,15 @@
 
 ```
 config branch                 Terraform (modules/app-release)             EKS
-config/prod/core-api.yml ──►  helm_release values.config.content  ──►  ConfigMap → /etc/kaamkaaj/application.yml
-                              image tag ◄── SSM /kaamkaaj/prod/core-api/image_tag (unchanged)
+config/prod/<service>.yml ►  helm_release values.config.content  ──►  ConfigMap → /etc/kaamkaaj/application.yml
+                              image tag ◄── SSM /kaamkaaj/prod/<service>/image_tag (unchanged)
                               chart: checksum/config = sha256(content) on pod template
                                                    │ changed?
                                                    └──► rolling restart (same image tag)
 ```
 
 ### 1. Images ship defaults only
-- `services/core-api/src/main/resources/application.yml` — safe defaults (local/dev friendly).
+- `services/<service>/src/main/resources/application.yml` — safe defaults for a native local run.
 - `services/ai-service/app/settings.py` — `Settings` defaults.
 
 ### 2. Environment values are mounted at runtime
@@ -36,12 +36,14 @@ The chart computes it with `{{ .Values.config.content | sha256sum }}` (template:
 The image tag is **not** a Terraform input: `modules/app-release` reads it from SSM Parameter Store (`/kaamkaaj/<env>/<service>/image_tag`). Only `app-deploy.yml` writes that parameter, so a config deploy can never change or rebuild the image.
 
 ### 5. The `config` branch
-- Holds `config/{dev,staging,prod}/{core-api,ai-service}.yml`.
-- Workflow `.github/workflows/config-deploy.yml` triggers **only** on `config` branch + `config/**` paths. It checks out the deployed infra code (`infra` branch for dev/staging, `main` for prod) plus `config/` from the `config` branch, and runs `terraform apply -target=module.core_api -target=module.ai_service` with `-var config_dir=...`. No build step exists in that workflow.
+- Holds `config/{local,dev,staging,prod}/<service>.yml`, one file per microservice (`api-gateway`, `auth-service`, …, `ai-service`). `local` is for docker compose only and is never deployed.
+- Workflow `.github/workflows/config-deploy.yml` triggers **only** on `config` branch + `config/**` paths. It checks out the deployed infra code (`infra` branch for dev/staging, `main` for prod) plus `config/` from the `config` branch, and runs `terraform apply -target=module.service` (every microservice release) with `-var config_dir=...`. No build step exists in that workflow.
 - `prod` changes require GitHub Environment approval.
 
 ### 6. Local equivalent
-`docker compose` mounts `./config/dev/*.yml`. Edit → `docker compose restart core-api` → new value active, no rebuild.
+`docker compose` mounts `./config/local/<service>.yml`. Edit → `docker compose restart <service>` → new value active, no rebuild.
+
+**Gateway routes are config too.** Adding, removing or re-pointing a route in `config/<env>/api-gateway.yml` takes effect on restart. This was checked by running the same gateway jar with an edited route file: the removed route returned 404, the others were still routed.
 
 ## Adding a new property (checklist)
 1. Add field + default to `KaamkaajProperties` (Java) or `Settings` (Python) — feature branch.
@@ -49,17 +51,21 @@ The image tag is **not** a Terraform input: `modules/app-release` reads it from 
 3. Set per-env values in `config/<env>/...yml` via a `config/*` PR.
 
 ## Property catalogue (initial)
-| Key | Default | Meaning |
-|---|---|---|
-| `kaamkaaj.freshness.inactive-badge-days` | 15 | Days without activity → "not recently active" |
-| `kaamkaaj.freshness.hide-after-days` | 30 | Days without activity → hidden from search |
-| `kaamkaaj.availability.auto-expire` | `END_OF_DAY` | When "available now" turns off (`END_OF_DAY` or `HOURS`) |
-| `kaamkaaj.availability.expire-hours` | 8 | Used when auto-expire = `HOURS` |
-| `kaamkaaj.rating.cooldown-days` | 30 | One rating per consumer–provider pair per window |
-| `kaamkaaj.subscription.trial-days` | 90 | Free trial length for new providers |
-| `kaamkaaj.search.default-radius-km` | 10 | Default consumer search radius |
-| `kaamkaaj.search.weights.*` | see yml | Ranking weights |
-| `kaamkaaj.auth.challenge-ttl-seconds` | 300 | Reverse-OTP challenge validity |
+| Service | Key | Default | Meaning |
+|---|---|---|---|
+| api-gateway | `spring.cloud.gateway.server.webmvc.routes` | see yml | Route table (path → `lb://<service>`) |
+| all | `kaamkaaj.security.jwt-enabled` | false | Validate JWTs (turn on once auth issues tokens) |
+| services with events | `kaamkaaj.events.topic` / `.queue` / `.enabled` | per env | SNS topic / SQS queue names |
+| provider-service | `kaamkaaj.provider.freshness.inactive-badge-days` | 15 | Days without activity → "not recently active" |
+| provider-service | `kaamkaaj.provider.freshness.hide-after-days` | 30 | Days without activity → hidden |
+| provider-service | `kaamkaaj.provider.availability.auto-expire` | `END_OF_DAY` | When "available now" turns off (`END_OF_DAY` / `HOURS`) |
+| review-service | `kaamkaaj.review.cooldown-days` | 30 | One rating per consumer–provider pair per window |
+| review-service | `kaamkaaj.review.min-minutes-after-contact` | 0 (10 in env config) | Rating allowed only this long after a Call/WhatsApp tap |
+| payment-service | `kaamkaaj.payment.trial-days` | 90 | Free trial length |
+| payment-service | `kaamkaaj.payment.grace-days` | 7 | PAST_DUE grace before falling back to FREE |
+| search-service | `kaamkaaj.search.weights.*` | see yml | Ranking weights |
+| auth-service | `kaamkaaj.auth.challenge-ttl-seconds` | 300 | Reverse-OTP challenge validity |
+| notification-service | `kaamkaaj.notification.quiet-start` / `quiet-end` | 21:00 / 08:00 | No non-urgent nudges at night (IST) |
 
 ## Future option
 Spring Cloud Kubernetes config watcher can hot-reload `@RefreshScope` beans without restart. Not enabled initially — restart-on-change is simpler and safer.

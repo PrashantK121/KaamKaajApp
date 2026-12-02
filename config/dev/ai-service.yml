@@ -1,6 +1,6 @@
-# ai-service runtime config for dev — mounted at /etc/kaamkaaj/config.yml.
+# ai-service runtime config for dev. Mounted at /etc/kaamkaaj/config.yml.
 env: dev
-core_api_base_url: http://core-api.kaamkaaj.svc.cluster.local:8080
+gateway_base_url: http://api-gateway.kaamkaaj.svc.cluster.local:8080
 bedrock:
   region: ap-south-1
   model_id: claude-sonnet-5-5   # TODO: exact Bedrock model / inference-profile id

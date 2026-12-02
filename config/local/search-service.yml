@@ -1,0 +1,33 @@
+# search-service runtime config for local. Mounted at /etc/kaamkaaj/application.yml.
+# Changing this file restarts the service (checksum) - it NEVER triggers an image build. No secrets here.
+
+spring:
+  cloud:
+    aws:
+      region:
+        static: ap-south-1
+      endpoint: http://localstack:4566
+      credentials:
+        access-key: test
+        secret-key: test
+
+logging:
+  level:
+    com.kaamkaaj: DEBUG
+
+kaamkaaj:
+  security:
+    jwt-enabled: false   # TODO: true once auth-service issues JWTs
+  events:
+    enabled: true
+    queue: kaamkaaj-local-search-service
+  search:
+    default-radius-km: 10
+    max-radius-km: 50
+    not-recently-active-days: 15
+    weights:
+      available-now: 0.30
+      rating: 0.30
+      distance: 0.25
+      recency: 0.10
+      plan-boost: 0.05

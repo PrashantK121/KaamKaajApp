@@ -38,6 +38,7 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ include "svc.name" . }}-secrets
+                optional: true  # pod still starts before secret values are filled in Secrets Manager
           {{- end }}
           {{- if .Values.config.content }}
           volumeMounts:

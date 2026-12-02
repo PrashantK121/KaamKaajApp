@@ -21,7 +21,10 @@ variable "config_file" {
   default     = null
 }
 variable "image_repository" { type = string }
-variable "ingress_host" { type = string }
+variable "ingress_host" {
+  type    = string
+  default = ""
+}
 variable "replicas" {
   type    = number
   default = 2
@@ -29,6 +32,11 @@ variable "replicas" {
 variable "service_account_role_arn" {
   type    = string
   default = ""
+}
+variable "secret_keys" {
+  description = "Secrets Manager secret names synced into the pod's env (External Secrets)"
+  type        = list(string)
+  default     = []
 }
 variable "env_vars" {
   type    = map(string)
@@ -44,17 +52,16 @@ locals {
 }
 
 resource "helm_release" "this" {
-  name             = var.service
-  namespace        = var.namespace
-  create_namespace = true
-  chart            = var.chart_path
+  name      = var.service
+  namespace = var.namespace
+  chart     = var.chart_path
   values = [
     file(var.values_file),
     yamlencode({
       replicaCount   = var.replicas
       image          = { repository = var.image_repository, tag = nonsensitive(data.aws_ssm_parameter.image_tag.value) }
       config         = { content = local.config_content }
-      externalSecret = { remoteKey = "kaamkaaj/${var.env}/${var.service}" }
+      externalSecret = { remoteKeys = var.secret_keys }
       serviceAccount = { roleArn = var.service_account_role_arn }
       ingress        = { host = var.ingress_host }
       env            = var.env_vars

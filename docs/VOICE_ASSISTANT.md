@@ -37,7 +37,7 @@ Implemented in `services/ai-service/app/onboarding/state_machine.py`.
 
 - Mic button on the home screen. Example: *"Mujhe parcel ek jagah se doosri jagah bhejna hai."*
 - Bedrock extracts `{intent: find_provider, category: delivery, location?, when?}`; asks a follow-up only for missing required slots (e.g., location if GPS is off).
-- Calls core-api search, speaks + shows top 3–5 results.
+- Calls search-service (through the api-gateway), speaks + shows top 3–5 results.
 - Follow-ups: *"Sabse achha kaun hai?"* → recommends top by bayesian rating + review sentiment; *"Usko call karo"* → opens dialer (user confirms).
 - Never invents providers — answers only from search results (tool-use / grounded responses).
 

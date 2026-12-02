@@ -1,0 +1,57 @@
+# api-gateway runtime config for local. Mounted at /etc/kaamkaaj/application.yml.
+# Changing this file restarts the service (checksum) - it NEVER triggers an image build. No secrets here.
+
+spring:
+  cloud:
+    discovery:
+      client:
+        simple:
+          instances:
+            auth-service: [{ uri: "http://auth-service:8081" }]
+            provider-service: [{ uri: "http://provider-service:8082" }]
+            catalog-service: [{ uri: "http://catalog-service:8083" }]
+            search-service: [{ uri: "http://search-service:8084" }]
+            review-service: [{ uri: "http://review-service:8085" }]
+            payment-service: [{ uri: "http://payment-service:8086" }]
+            notification-service: [{ uri: "http://notification-service:8087" }]
+            ai-service: [{ uri: "http://ai-service:8000" }]
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: review
+              uri: lb://review-service
+              order: 0
+              predicates: ["Path=/v1/providers/*/contact-events,/v1/providers/*/ratings/**,/v1/reports/**"]
+            - id: auth
+              uri: lb://auth-service
+              order: 10
+              predicates: ["Path=/v1/auth/**,/v1/webhooks/whatsapp,/.well-known/jwks.json"]
+            - id: provider
+              uri: lb://provider-service
+              order: 10
+              predicates: ["Path=/v1/providers/**,/v1/admin/providers/**"]
+            - id: catalog
+              uri: lb://catalog-service
+              order: 10
+              predicates: ["Path=/v1/categories/**,/v1/category-requests/**,/v1/admin/category-requests/**"]
+            - id: search
+              uri: lb://search-service
+              order: 10
+              predicates: ["Path=/v1/search/**"]
+            - id: payment
+              uri: lb://payment-service
+              order: 10
+              predicates: ["Path=/v1/plans/**,/v1/subscriptions/**,/v1/webhooks/razorpay"]
+            - id: ai
+              uri: lb://ai-service
+              order: 10
+              predicates: ["Path=/ai/**"]
+
+logging:
+  level:
+    com.kaamkaaj: DEBUG
+
+kaamkaaj:
+  security:
+    jwt-enabled: false   # TODO: true once auth-service issues JWTs

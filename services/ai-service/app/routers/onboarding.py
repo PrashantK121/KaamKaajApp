@@ -3,7 +3,7 @@
 TODO(feature/voice-onboarding):
  - persist sessions in Redis (stateless pods) instead of the in-memory dict
  - accept audio (multipart) → Transcribe → Bedrock slot extraction → Polly reply audio
- - on DONE: POST /v1/providers to core-api; unknown category → /v1/category-requests
+ - on DONE: POST /v1/providers (provider-service) via api-gateway; unknown category → /v1/category-requests (catalog-service)
 """
 
 import uuid

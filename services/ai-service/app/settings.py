@@ -40,7 +40,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="KK_", env_nested_delimiter="__")
 
     env: str = "local"
-    core_api_base_url: str = "http://localhost:8080"
+    # Every call to the Java microservices goes through the api-gateway (routing + load balancing).
+    gateway_base_url: str = "http://localhost:8080"
     bedrock: BedrockSettings = BedrockSettings()
     speech: SpeechSettings = SpeechSettings()
     onboarding: OnboardingSettings = OnboardingSettings()

@@ -1,7 +1,7 @@
 # ai-service (Python · FastAPI)
 
 Stateless voice & AI layer: **Transcribe** (speech→text), **Bedrock / Claude** (slot extraction, dialogue), **Polly** (text→speech).
-Never touches the database — reads/writes through core-api.
+Never touches the database — reads/writes through the api-gateway (provider, catalog, search services).
 
 ```bash
 pip install -e ".[dev]"

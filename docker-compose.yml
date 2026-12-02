@@ -1,45 +1,120 @@
-# Local stack. Config is mounted from ./config/dev — edit + `docker compose restart <svc>`, no rebuild.
+# Local microservices stack.
+# Config is mounted from ./config/local: edit, then `docker compose restart <service>`. No rebuild.
+# Entry point: http://localhost:8080 (api-gateway). The other services' ports are exposed only for debugging.
+
+x-java-service: &java-service
+  build:
+    context: ./services
+    dockerfile: Dockerfile
+  depends_on:
+    postgres: { condition: service_healthy }
+    localstack: { condition: service_healthy }
+  environment: &java-env
+    AWS_REGION: ap-south-1
+
 services:
   postgres:
     image: postgis/postgis:17-3.5
     environment:
-      POSTGRES_DB: kaamkaaj
-      POSTGRES_USER: kaamkaaj
-      POSTGRES_PASSWORD: kaamkaaj
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     ports: ["5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql/data]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/local/postgres-init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U kaamkaaj"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
-      retries: 10
+      retries: 20
 
   redis:
     image: redis:7-alpine
     ports: ["6379:6379"]
 
-  core-api:
-    build: ./services/core-api
+  localstack:
+    image: localstack/localstack:4
+    environment:
+      SERVICES: sns,sqs
+      AWS_DEFAULT_REGION: ap-south-1
+    ports: ["4566:4566"]
+    volumes:
+      - ./deploy/local/localstack-init.sh:/etc/localstack/init/ready.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "awslocal sqs get-queue-url --queue-name kaamkaaj-local-notification-service"]
+      interval: 5s
+      retries: 30
+
+  api-gateway:
+    build:
+      context: ./services
+      args: { SERVICE: api-gateway }
+    ports: ["8080:8080"]
+    volumes: ["./config/local/api-gateway.yml:/etc/kaamkaaj/application.yml:ro"]
+
+  auth-service:
+    <<: *java-service
+    build: { context: ./services, args: { SERVICE: auth-service } }
     depends_on:
       postgres: { condition: service_healthy }
+      localstack: { condition: service_healthy }
       redis: { condition: service_started }
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/kaamkaaj
-      DB_USERNAME: kaamkaaj
-      DB_PASSWORD: kaamkaaj
+      <<: *java-env
+      DB_URL: jdbc:postgresql://postgres:5432/auth
       REDIS_HOST: redis
-    volumes:
-      - ./config/dev/core-api.yml:/etc/kaamkaaj/application.yml:ro
-    ports: ["8080:8080"]
+    ports: ["8081:8081"]
+    volumes: ["./config/local/auth-service.yml:/etc/kaamkaaj/application.yml:ro"]
+
+  provider-service:
+    <<: *java-service
+    build: { context: ./services, args: { SERVICE: provider-service } }
+    environment: { <<: *java-env, DB_URL: "jdbc:postgresql://postgres:5432/provider" }
+    ports: ["8082:8082"]
+    volumes: ["./config/local/provider-service.yml:/etc/kaamkaaj/application.yml:ro"]
+
+  catalog-service:
+    <<: *java-service
+    build: { context: ./services, args: { SERVICE: catalog-service } }
+    environment: { <<: *java-env, DB_URL: "jdbc:postgresql://postgres:5432/catalog" }
+    ports: ["8083:8083"]
+    volumes: ["./config/local/catalog-service.yml:/etc/kaamkaaj/application.yml:ro"]
+
+  search-service:
+    <<: *java-service
+    build: { context: ./services, args: { SERVICE: search-service } }
+    environment: { <<: *java-env, DB_URL: "jdbc:postgresql://postgres:5432/search" }
+    ports: ["8084:8084"]
+    volumes: ["./config/local/search-service.yml:/etc/kaamkaaj/application.yml:ro"]
+
+  review-service:
+    <<: *java-service
+    build: { context: ./services, args: { SERVICE: review-service } }
+    environment: { <<: *java-env, DB_URL: "jdbc:postgresql://postgres:5432/review" }
+    ports: ["8085:8085"]
+    volumes: ["./config/local/review-service.yml:/etc/kaamkaaj/application.yml:ro"]
+
+  payment-service:
+    <<: *java-service
+    build: { context: ./services, args: { SERVICE: payment-service } }
+    environment: { <<: *java-env, DB_URL: "jdbc:postgresql://postgres:5432/payment" }
+    ports: ["8086:8086"]
+    volumes: ["./config/local/payment-service.yml:/etc/kaamkaaj/application.yml:ro"]
+
+  notification-service:
+    <<: *java-service
+    build: { context: ./services, args: { SERVICE: notification-service } }
+    depends_on:
+      localstack: { condition: service_healthy }
+    ports: ["8087:8087"]
+    volumes: ["./config/local/notification-service.yml:/etc/kaamkaaj/application.yml:ro"]
 
   ai-service:
     build: ./services/ai-service
-    depends_on: [core-api]
     environment:
-      KK_CORE_API_BASE_URL: http://core-api:8080
-      # AWS creds for Bedrock/Transcribe/Polly: use your local profile, e.g. mount ~/.aws (read-only)
-    volumes:
-      - ./config/dev/ai-service.yml:/etc/kaamkaaj/config.yml:ro
+      KAAMKAAJ_CONFIG_FILE: /etc/kaamkaaj/config.yml
+      # AWS creds for Bedrock/Transcribe/Polly: use your own profile, e.g. mount ~/.aws read-only
     ports: ["8000:8000"]
+    volumes: ["./config/local/ai-service.yml:/etc/kaamkaaj/config.yml:ro"]
 
 volumes:
   pgdata:

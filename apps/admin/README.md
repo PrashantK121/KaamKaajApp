@@ -6,7 +6,7 @@ Pages: provider verification · category request queue · categories · reported
 
 ```bash
 npm install
-npm run dev     # http://localhost:5173, proxies /v1 to core-api on :8080
+npm run dev     # http://localhost:5173, proxies /v1 to the api-gateway on :8080
 ```
 
-Auth: admin staff log in via core-api admin role (TODO: SSO / Cognito for staff).
+Auth: admin staff log in via auth-service (ADMIN role) (TODO: SSO / Cognito for staff).

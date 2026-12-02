@@ -1,0 +1,54 @@
+# api-gateway runtime config for staging. Mounted at /etc/kaamkaaj/application.yml.
+# Changing this file restarts the service (checksum) - it NEVER triggers an image build. No secrets here.
+
+server:
+  port: 8080
+
+spring:
+  cloud:
+    kubernetes:
+      enabled: true
+      discovery:
+        all-namespaces: false
+      loadbalancer:
+        mode: POD          # client-side LB across pod IPs
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: review
+              uri: lb://review-service
+              order: 0
+              predicates: ["Path=/v1/providers/*/contact-events,/v1/providers/*/ratings/**,/v1/reports/**"]
+            - id: auth
+              uri: lb://auth-service
+              order: 10
+              predicates: ["Path=/v1/auth/**,/v1/webhooks/whatsapp,/.well-known/jwks.json"]
+            - id: provider
+              uri: lb://provider-service
+              order: 10
+              predicates: ["Path=/v1/providers/**,/v1/admin/providers/**"]
+            - id: catalog
+              uri: lb://catalog-service
+              order: 10
+              predicates: ["Path=/v1/categories/**,/v1/category-requests/**,/v1/admin/category-requests/**"]
+            - id: search
+              uri: lb://search-service
+              order: 10
+              predicates: ["Path=/v1/search/**"]
+            - id: payment
+              uri: lb://payment-service
+              order: 10
+              predicates: ["Path=/v1/plans/**,/v1/subscriptions/**,/v1/webhooks/razorpay"]
+            - id: ai
+              uri: lb://ai-service
+              order: 10
+              predicates: ["Path=/ai/**"]
+
+logging:
+  level:
+    com.kaamkaaj: INFO
+
+kaamkaaj:
+  security:
+    jwt-enabled: false   # TODO: true once auth-service issues JWTs

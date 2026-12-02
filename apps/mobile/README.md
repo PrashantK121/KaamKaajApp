@@ -13,4 +13,4 @@ npx expo start
 - `src/i18n` — `hi.json` (default) and `en.json`; every user-facing string goes here
 - `src/api` — thin fetch client; types mirror `docs/api/openapi.yaml`
 
-Backend URLs: `app.json → expo.extra.apiBaseUrl / aiBaseUrl` (10.0.2.2 = host machine from the Android emulator).
+Backend URL: `app.json → expo.extra.apiBaseUrl` = the **api-gateway** (10.0.2.2 = host machine from the Android emulator). All `/v1/**` and `/ai/**` calls go through it.

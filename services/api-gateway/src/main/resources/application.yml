@@ -1,0 +1,93 @@
+# Built-in DEFAULTS for a native local run (all services on localhost).
+# Per-env routes/limits/CORS: config/<env>/api-gateway.yml (config branch) -> restart, never rebuild.
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: optional:file:/etc/kaamkaaj/application.yml
+  threads:
+    virtual:
+      enabled: true
+  cloud:
+    kubernetes:
+      enabled: false          # true on EKS -> instances discovered from Kubernetes (needs RBAC, see Helm chart)
+    loadbalancer:
+      cache:
+        ttl: 30s
+    discovery:
+      client:
+        simple:               # local only: lb://<service> -> these instances
+          instances:
+            auth-service:         [{ uri: "http://localhost:8081" }]
+            provider-service:     [{ uri: "http://localhost:8082" }]
+            catalog-service:      [{ uri: "http://localhost:8083" }]
+            search-service:       [{ uri: "http://localhost:8084" }]
+            review-service:       [{ uri: "http://localhost:8085" }]
+            payment-service:      [{ uri: "http://localhost:8086" }]
+            ai-service:           [{ uri: "http://localhost:8000" }]
+    gateway:
+      server:
+        webmvc:
+          routes:
+            # Order matters: review sub-resources of /v1/providers must match before provider-service.
+            - id: review
+              uri: lb://review-service
+              order: 0
+              predicates:
+                - Path=/v1/providers/*/contact-events,/v1/providers/*/ratings/**,/v1/reports/**
+            - id: auth
+              uri: lb://auth-service
+              order: 10
+              predicates:
+                - Path=/v1/auth/**,/v1/webhooks/whatsapp,/.well-known/jwks.json
+            - id: provider
+              uri: lb://provider-service
+              order: 10
+              predicates:
+                - Path=/v1/providers/**,/v1/admin/providers/**
+            - id: catalog
+              uri: lb://catalog-service
+              order: 10
+              predicates:
+                - Path=/v1/categories/**,/v1/category-requests/**,/v1/admin/category-requests/**
+            - id: search
+              uri: lb://search-service
+              order: 10
+              predicates:
+                - Path=/v1/search/**
+            - id: payment
+              uri: lb://payment-service
+              order: 10
+              predicates:
+                - Path=/v1/plans/**,/v1/subscriptions/**,/v1/webhooks/razorpay
+            - id: ai
+              uri: lb://ai-service
+              order: 10
+              predicates:
+                - Path=/ai/**
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+kaamkaaj:
+  security:
+    jwt-enabled: false
+    public-paths:
+      - /actuator/health/**
+      - /v1/auth/**
+      - /v1/webhooks/**
+      - /.well-known/jwks.json
+      - /v1/categories/**
+      - /v1/search/**
+      - /v1/plans/**

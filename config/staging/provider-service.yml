@@ -1,0 +1,36 @@
+# provider-service runtime config for staging. Mounted at /etc/kaamkaaj/application.yml.
+# Changing this file restarts the service (checksum) - it NEVER triggers an image build. No secrets here.
+
+server:
+  port: 8080
+
+spring:
+  cloud:
+    kubernetes:
+      enabled: true
+      discovery:
+        all-namespaces: false
+      loadbalancer:
+        mode: POD          # client-side LB across pod IPs
+    aws:
+      region:
+        static: ap-south-1
+
+logging:
+  level:
+    com.kaamkaaj: INFO
+
+kaamkaaj:
+  security:
+    jwt-enabled: false   # TODO: true once auth-service issues JWTs
+  events:
+    enabled: true
+    topic: kaamkaaj-staging-provider-events
+    queue: kaamkaaj-staging-provider-service
+  provider:
+    freshness:
+      inactive-badge-days: 15
+      hide-after-days: 30
+    availability:
+      auto-expire: END_OF_DAY
+      expire-hours: 8

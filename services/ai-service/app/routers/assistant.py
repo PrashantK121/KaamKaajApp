@@ -2,7 +2,7 @@
 
 TODO(feature/consumer-assistant):
  - audio → Transcribe
- - Bedrock with tool-use: extract {category, location}, call core-api search tool, answer ONLY from results
+ - Bedrock with tool-use: extract {category, location}, call the search tool (search-service via api-gateway), answer ONLY from results
  - Polly reply audio
 """
 

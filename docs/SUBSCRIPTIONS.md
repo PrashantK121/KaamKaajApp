@@ -1,8 +1,8 @@
 # Provider subscriptions
 
 - **Consumers: always free.**
-- **Providers:** 3-month free trial (`kaamkaaj.subscription.trial-days = 90`), starting on profile verification. Then paid plans.
-- Payment gateway: **Razorpay Subscriptions** (UPI AutoPay mandates, cards). Webhooks → core-api `subscription` module.
+- **Providers:** 3-month free trial (`kaamkaaj.payment.trial-days = 90`, payment-service), starting on profile verification. Then paid plans.
+- Payment gateway: **Razorpay Subscriptions** (UPI AutoPay mandates, cards). Webhooks → api-gateway → **payment-service** (`/v1/webhooks/razorpay`), which publishes `subscription.changed`.
 
 ## Draft plan matrix (TBD — prices are placeholders)
 | Feature | Free (after trial lapses) | Basic | Pro | Max Pro |

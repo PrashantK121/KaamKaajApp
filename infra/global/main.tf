@@ -22,7 +22,10 @@ variable "github_repo" {
 
 variable "services" {
   type    = list(string)
-  default = ["core-api", "ai-service", "admin"]
+  default = [
+    "api-gateway", "auth-service", "provider-service", "catalog-service", "search-service",
+    "review-service", "payment-service", "notification-service", "ai-service", "admin",
+  ]
 }
 
 resource "aws_s3_bucket" "tf_state" {

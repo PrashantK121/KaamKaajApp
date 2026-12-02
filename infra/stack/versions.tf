@@ -4,6 +4,7 @@ terraform {
     aws        = { source = "hashicorp/aws", version = "~> 6.0" }
     helm       = { source = "hashicorp/helm", version = "~> 3.0" }
     kubernetes = { source = "hashicorp/kubernetes", version = "~> 2.35" }
+    random     = { source = "hashicorp/random", version = "~> 3.6" }
   }
   # Partial config: terraform init -backend-config=../envs/<env>/backend.hcl
   backend "s3" {}

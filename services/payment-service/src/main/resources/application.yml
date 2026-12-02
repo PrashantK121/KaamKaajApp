@@ -1,0 +1,45 @@
+# Built-in DEFAULTS only (native local run). Per-env values: mounted /etc/kaamkaaj/application.yml
+# from config/<env>/payment-service.yml (config branch) -> restart, never rebuild. Secrets: env vars.
+spring:
+  application:
+    name: payment-service
+  config:
+    import: optional:file:/etc/kaamkaaj/application.yml
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/payment}
+    username: ${DB_USERNAME:payment}
+    password: ${DB_PASSWORD:payment}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: 8086
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+kaamkaaj:
+  security:
+    jwt-enabled: false
+  events:
+    enabled: true
+    topic: kaamkaaj-local-payment-events
+    queue: kaamkaaj-local-payment-service

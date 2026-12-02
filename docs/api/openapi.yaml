@@ -3,8 +3,9 @@ info:
   title: KaamKaaj API
   version: 0.1.0
   description: |
-    Starter contract for core-api (`/v1/...`) and ai-service (`/ai/v1/...`).
-    Source of truth — update together with any endpoint change.
+    Starter contract. All paths are served through the api-gateway (single host); the owning
+    microservice is given by each operation's tag: auth, provider, catalog, search, review (contact/rating),
+    payment (subscription/webhooks), voice (ai-service). Update together with any endpoint change.
 servers:
   - url: https://api.dev.kaamkaaj.example
 security:

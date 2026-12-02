@@ -44,10 +44,19 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
+        # Java services share services/Dockerfile (build arg SERVICE). Images are tagged with the commit SHA.
+        # TODO: dorny/paths-filter to build only changed services and keep the others' SSM tags untouched.
         include:
-          - { service: core-api, context: services/core-api }
-          - { service: ai-service, context: services/ai-service }
-          - { service: admin, context: apps/admin }
+          - { service: api-gateway, context: services, dockerfile: services/Dockerfile }
+          - { service: auth-service, context: services, dockerfile: services/Dockerfile }
+          - { service: provider-service, context: services, dockerfile: services/Dockerfile }
+          - { service: catalog-service, context: services, dockerfile: services/Dockerfile }
+          - { service: search-service, context: services, dockerfile: services/Dockerfile }
+          - { service: review-service, context: services, dockerfile: services/Dockerfile }
+          - { service: payment-service, context: services, dockerfile: services/Dockerfile }
+          - { service: notification-service, context: services, dockerfile: services/Dockerfile }
+          - { service: ai-service, context: services/ai-service, dockerfile: services/ai-service/Dockerfile }
+          - { service: admin, context: apps/admin, dockerfile: apps/admin/Dockerfile }
     steps:
       - uses: actions/checkout@v4
       - uses: aws-actions/configure-aws-credentials@v4
@@ -61,7 +70,7 @@ jobs:
         run: |
           IMAGE=${{ steps.ecr.outputs.registry }}/kaamkaaj/${{ matrix.service }}:${{ github.sha }}
           if ! aws ecr describe-images --repository-name kaamkaaj/${{ matrix.service }} --image-ids imageTag=${{ github.sha }} >/dev/null 2>&1; then
-            docker buildx build --push -t "$IMAGE" ${{ matrix.context }}
+            docker buildx build --push -t "$IMAGE" -f ${{ matrix.dockerfile }} --build-arg SERVICE=${{ matrix.service }} ${{ matrix.context }}
           fi
       - name: Record image tag for Terraform
         run: |
@@ -83,4 +92,4 @@ jobs:
         with:
           env: ${{ needs.resolve.outputs.env }}
           infra-ref: ${{ needs.resolve.outputs.infra_ref }}
-          targets: module.core_api module.ai_service module.admin
+          targets: module.service module.admin

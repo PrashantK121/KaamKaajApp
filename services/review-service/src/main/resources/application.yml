@@ -1,0 +1,44 @@
+# Built-in DEFAULTS only (native local run). Per-env values: mounted /etc/kaamkaaj/application.yml
+# from config/<env>/review-service.yml (config branch) -> restart, never rebuild. Secrets: env vars.
+spring:
+  application:
+    name: review-service
+  config:
+    import: optional:file:/etc/kaamkaaj/application.yml
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/review}
+    username: ${DB_USERNAME:review}
+    password: ${DB_PASSWORD:review}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: 8085
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+kaamkaaj:
+  security:
+    jwt-enabled: false
+  events:
+    enabled: true
+    topic: kaamkaaj-local-review-events

@@ -1,0 +1,57 @@
+name: java services CI
+
+on:
+  pull_request:
+    paths: ["services/**", "!services/ai-service/**", ".github/workflows/java-services-ci.yml"]
+  push:
+    branches: [develop, main]
+    paths: ["services/**", "!services/ai-service/**"]
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.pick.outputs.services }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared: ["services/pom.xml", "services/libs/**"]
+            api-gateway: ["services/api-gateway/**"]
+            auth-service: ["services/auth-service/**"]
+            provider-service: ["services/provider-service/**"]
+            catalog-service: ["services/catalog-service/**"]
+            search-service: ["services/search-service/**"]
+            review-service: ["services/review-service/**"]
+            payment-service: ["services/payment-service/**"]
+            notification-service: ["services/notification-service/**"]
+      - id: pick
+        env:
+          CHANGES: ${{ steps.filter.outputs.changes }}
+        run: |
+          ALL='["api-gateway","auth-service","provider-service","catalog-service","search-service","review-service","payment-service","notification-service"]'
+          # a change in shared libs / parent POM rebuilds every service
+          if echo "$CHANGES" | grep -q '"shared"'; then echo "services=$ALL" >> "$GITHUB_OUTPUT";
+          else echo "services=$CHANGES" >> "$GITHUB_OUTPUT"; fi
+
+  verify:
+    needs: changes
+    if: needs.changes.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+    defaults:
+      run:
+        working-directory: services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - run: mvn -B -pl ${{ matrix.service }} -am verify

@@ -7,7 +7,7 @@ Goal: **no SMS spend.** Identity = verified WhatsApp number.
 ```mermaid
 sequenceDiagram
   participant App
-  participant Core as core-api
+  participant Core as auth-service (via api-gateway)
   participant WA as WhatsApp (user's phone)
   participant Meta as WhatsApp Cloud API
 

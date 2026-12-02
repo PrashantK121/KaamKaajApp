@@ -1,0 +1,54 @@
+# Built-in DEFAULTS only (native local run). Per-env values: mounted /etc/kaamkaaj/application.yml
+# from config/<env>/provider-service.yml (config branch) -> restart, never rebuild. Secrets: env vars.
+spring:
+  application:
+    name: provider-service
+  config:
+    import: optional:file:/etc/kaamkaaj/application.yml
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/provider}
+    username: ${DB_USERNAME:provider}
+    password: ${DB_PASSWORD:provider}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  cloud:
+    kubernetes:
+      enabled: false        # true on EKS (config/<env>/...) -> discovery + client-side LB across pods
+    discovery:
+      client:
+        simple:             # local runs only: where lb://<service> points
+          instances:
+            catalog-service:
+              - uri: http://localhost:8083
+
+server:
+  port: 8082
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+kaamkaaj:
+  security:
+    jwt-enabled: false
+  events:
+    enabled: true
+    topic: kaamkaaj-local-provider-events
+    queue: kaamkaaj-local-provider-service

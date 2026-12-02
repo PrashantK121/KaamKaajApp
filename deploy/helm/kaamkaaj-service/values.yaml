@@ -19,8 +19,12 @@ config:
 externalSecret:
   enabled: false
   secretStoreRef: aws-secrets-manager
-  remoteKey: ""           # e.g. kaamkaaj/dev/core-api (JSON key/values)
+  remoteKeys: []          # e.g. [kaamkaaj/dev/provider-service, kaamkaaj/dev/provider-service/db] (JSON key/values)
   refreshInterval: 1h
+
+# Spring Cloud Kubernetes discovery (api-gateway and services that call others via lb://)
+rbac:
+  discovery: false
 
 env: {}
 
@@ -36,6 +40,7 @@ resources:
   requests: { cpu: 250m, memory: 512Mi }
   limits: { memory: 1Gi }
 
+# Only api-gateway and admin are exposed through the ALB; every other service is ClusterIP-only.
 ingress:
   enabled: false
   className: alb

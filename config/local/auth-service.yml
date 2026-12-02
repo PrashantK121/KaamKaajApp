@@ -1,0 +1,27 @@
+# auth-service runtime config for local. Mounted at /etc/kaamkaaj/application.yml.
+# Changing this file restarts the service (checksum) - it NEVER triggers an image build. No secrets here.
+
+spring:
+  cloud:
+    aws:
+      region:
+        static: ap-south-1
+      endpoint: http://localstack:4566
+      credentials:
+        access-key: test
+        secret-key: test
+
+logging:
+  level:
+    com.kaamkaaj: DEBUG
+
+kaamkaaj:
+  security:
+    jwt-enabled: false   # TODO: true once auth-service issues JWTs
+  events:
+    enabled: true
+    topic: kaamkaaj-local-auth-events
+  auth:
+    challenge-ttl-seconds: 300
+    template-otp-enabled: false
+    login-keyword: KAAMKAAJ LOGIN

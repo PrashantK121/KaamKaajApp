@@ -1,0 +1,25 @@
+# review-service runtime config for prod. Mounted at /etc/kaamkaaj/application.yml.
+# Changing this file restarts the service (checksum) - it NEVER triggers an image build. No secrets here.
+
+server:
+  port: 8080
+
+spring:
+  cloud:
+    aws:
+      region:
+        static: ap-south-1
+
+logging:
+  level:
+    com.kaamkaaj: INFO
+
+kaamkaaj:
+  security:
+    jwt-enabled: false   # TODO: true once auth-service issues JWTs
+  events:
+    enabled: true
+    topic: kaamkaaj-prod-review-events
+  review:
+    cooldown-days: 30
+    min-minutes-after-contact: 10
